@@ -6,10 +6,14 @@ HEADERS = processes.h queues.h race.h display.h
 NET_COMMON = tcp.c race_wire.c race.c display.c
 NET_HEADERS = tcp.h race_wire.h race.h display.h
 
-.PHONY: all network unnamed named independent test test-tcp test-processes test-display test-variants queues clean
+UDP_COMMON = udp.c $(NET_COMMON)
+UDP_HEADERS = udp.h $(NET_HEADERS)
 
-all: network race race-named race-judge race-car race-mq-judge race-mq-car
+.PHONY: all network udp unnamed named independent test test-tcp test-udp test-processes test-display test-variants queues clean
+
+all: udp network race race-named race-judge race-car race-mq-judge race-mq-car
 network: race-server race-driver race-watch
+udp: race-udp-server race-udp-driver race-udp-watch
 unnamed: race
 named: race-named
 independent: race-judge race-car
@@ -23,6 +27,15 @@ race-driver: race_driver.c tcp_client.c tcp_client.h $(NET_COMMON) $(NET_HEADERS
 
 race-watch: race_watch.c tcp_client.c tcp_client.h $(NET_COMMON) $(NET_HEADERS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) race_watch.c tcp_client.c $(NET_COMMON) $(LDFLAGS) -o $@
+
+race-udp-server: udp_server.c $(UDP_COMMON) $(UDP_HEADERS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) udp_server.c $(UDP_COMMON) $(LDFLAGS) -o $@
+
+race-udp-driver: udp_client.c $(UDP_COMMON) $(UDP_HEADERS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) udp_client.c $(UDP_COMMON) $(LDFLAGS) -o $@
+
+race-udp-watch: udp_client.c $(UDP_COMMON) $(UDP_HEADERS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -DRACE_WATCH=1 udp_client.c $(UDP_COMMON) $(LDFLAGS) -o $@
 
 race: main.c $(COMMON) $(HEADERS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) main.c $(COMMON) $(LDFLAGS) $(LDLIBS) -o $@
@@ -53,9 +66,13 @@ test: all tests/race_tests
 	python3 tests/test_variants.py
 	python3 tests/test_variants.py --queues
 	python3 tests/test_tcp.py
+	python3 tests/test_udp.py
 
 test-tcp: network race
 	python3 tests/test_tcp.py
+
+test-udp: udp network race
+	python3 tests/test_udp.py
 
 test-processes: race
 	python3 tests/test_processes.py ./race
@@ -68,4 +85,4 @@ test-variants: all
 	python3 tests/test_variants.py --queues
 
 clean:
-	$(RM) race-server race-driver race-watch race race-named race-judge race-car race-mq-judge race-mq-car tests/race_tests
+	$(RM) race-udp-server race-udp-driver race-udp-watch race-server race-driver race-watch race race-named race-judge race-car race-mq-judge race-mq-car tests/race_tests
