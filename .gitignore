@@ -19,4 +19,7 @@ __pycache__/
 /race-server
 /race-driver
 /race-watch
+/race-udp-server
+/race-udp-driver
+/race-udp-watch
 /delivery
